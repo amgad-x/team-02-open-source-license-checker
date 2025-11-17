@@ -4,17 +4,17 @@ import ttkbootstrap as tb
 
 
 class OSSCheckerGUI(tb.Window):
-    def __init__(self):
+    def __init__(root):
         super().__init__(themename="darkly")
 
-        self.title("OSS Check mit CMake")
-        self.geometry("980x620")
-        self.resizable(False, False)
+        root.title("OSS Check mit CMake")
+        root.geometry("980x620")
+        root.resizable(False, False)
 
         # Titelbereich
         
         title = ttk.Label(
-            self,
+            root,
             text="OSS Check mit CMake",
             font=("Segoe UI", 24, "bold")
         )
@@ -22,7 +22,7 @@ class OSSCheckerGUI(tb.Window):
         title.pack(pady=(20, 5))
 
         subtitle = ttk.Label(
-            self,
+            root,
             text="Open-Source-Lizenzanalyse für CMake-Projekte",
             font=("Segoe UI", 12)
         )
@@ -32,7 +32,7 @@ class OSSCheckerGUI(tb.Window):
         # ZENTRIERTES Button-Panel (keine rechte Leere!)
         
         
-        panel_bg = ttk.Frame(self, padding=15)
+        panel_bg = ttk.Frame(root, padding=15)
         panel_bg.pack(fill="x", padx=30, pady=10)
 
         # Inneres Panel — wird automatisch zentriert
@@ -41,52 +41,52 @@ class OSSCheckerGUI(tb.Window):
 
         btn_style = {"width": 20, "padding": 10}
 
-        self.btn_load = ttk.Button(
+        root.btn_load = ttk.Button(
             button_panel,
             text="📁  Projekt laden",
             bootstyle="secondary",
-            command=self.load_project,
+            command=root.load_project,
             **btn_style
         )
-        self.btn_load.pack(side="left", padx=10)
+        root.btn_load.pack(side="left", padx=10)
 
-        self.btn_scan = ttk.Button(
+        root.btn_scan = ttk.Button(
             button_panel,
             text="🟢  Scan starten",
             bootstyle="success",
-            command=self.start_scan,
+            command=root.start_scan,
             **btn_style
         )
-        self.btn_scan.pack(side="left", padx=10)
+        root.btn_scan.pack(side="left", padx=10)
 
-        self.btn_report = ttk.Button(
+        root.btn_report = ttk.Button(
             button_panel,
             text="📄  Bericht anzeigen",
             bootstyle="info",
-            command=self.show_report,
+            command=root.show_report,
             **btn_style
         )
-        self.btn_report.pack(side="left", padx=10)
+        root.btn_report.pack(side="left", padx=10)
 
         
         # Statusanzeige
     
-        self.status_label = ttk.Label(
-            self,
+        root.status_label = ttk.Label(
+            root,
             text="Status: Bereit",
             font=("Segoe UI", 12)
         )
-        self.status_label.pack(pady=(15, 10))
+        root.status_label.pack(pady=(15, 10))
 
        
         # Ergebnistabelle
        
-        table_frame = ttk.Frame(self)
+        table_frame = ttk.Frame(root)
         table_frame.pack(fill="both", expand=True, padx=20, pady=10)
 
         columns = ("name", "version", "license", "source", "compatibility")
 
-        self.table = ttk.Treeview(
+        root.table = ttk.Treeview(
             table_frame,
             columns=columns,
             show="headings",
@@ -102,13 +102,13 @@ class OSSCheckerGUI(tb.Window):
         }
 
         for col, title in col_titles.items():
-            self.table.heading(col, text=title)
-            self.table.column(col, width=150, anchor="center")
+            root.table.heading(col, text=title)
+            root.table.column(col, width=150, anchor="center")
 
-        self.table.pack(fill="both", expand=True)
+        root.table.pack(fill="both", expand=True)
 
    
-    # Funktionen (Dummys – deine Gruppe füllt das später!)
+    # Funktionen für buttons
     
     def load_project(self):
         path = filedialog.askdirectory()
@@ -117,12 +117,9 @@ class OSSCheckerGUI(tb.Window):
 
     def start_scan(self):
         self.status_label.config(text="Status: Scan läuft…")
-        # Scan-Funktion kommt von deiner Gruppe
-        # Du machst nur GUI!
 
     def show_report(self):
         self.status_label.config(text="Bericht wird geöffnet…")
-        # Bericht-Funktion kommt von deiner Gruppe
 
 
 
