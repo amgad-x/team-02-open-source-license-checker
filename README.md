@@ -1,18 +1,22 @@
 # OSS Check mit CMake
 
 ## Projektziel
-Das Ziel dieses Projekts ist die Entwicklung einer grafischen Anwendung zur Erkennung und Analyse von Open-Source-Lizenzen in CMake-basierten Softwareprojekten.  
-Das Tool erkennt automatisch alle Bibliotheken, die in einem CMake-Projekt eingebunden sind, prüft deren Lizenzen mithilfe einer SQLite-Datenbank und erstellt anschließend Berichte (HTML / JSON).
+Das Ziel dieses Projekts ist die Entwicklung eines Tools zur Erkennung und Verwaltung von Open-Source-Bibliotheken in CMake-basierten Softwareprojekten.
+Die Anwendung bietet eine grafische Benutzeroberfläche (GUI), mit der eine CMakeLists.txt-Datei eingelesen und die darin verwendeten Bibliotheken automatisch erkannt und angezeigt werden können.
+
+Die erkannten Informationen zu den Bibliotheken (Name, Version und später Lizenzdaten) werden analysiert, in einer lokalen Datenstruktur gespeichert und können für weitere Schritte – wie Lizenzprüfung und Berichtserstellung – genutzt werden.
 
 ---
 
 ## Hauptfunktionen
-- Automatische Erkennung von Bibliotheken aus CMake (mittels File API)
-- SQLite-Datenbank mit Lizenzinformationen
-- Anzeige und Verwaltung der Lizenzdaten in der GUI
-- Starten des Lizenz-Scans direkt aus der Anwendung
-- Generierung von JSON- und HTML-Berichten
-- Prüfung der Lizenzkompatibilität
-- Lokale Nutzung ohne Internetverbindung
+GUI-basierte Analyse einer CMakeLists.txt-Datei
+
+Manuelles Parsing zur Erkennung der verwendeten Bibliotheken und ihrer Versionen
+
+Darstellung der Ergebnisse in einer übersichtlichen Tabelle (Tkinter-Widget)
+
+Vorbereitung auf Lizenzanalyse über externe Quellen (SPDX / GitHub APIs)
+
+Speicherung der Analyseergebnisse in JSON- oder SQLite-Dateien (geplant)
 
 
