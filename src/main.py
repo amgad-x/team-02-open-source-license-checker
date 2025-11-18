@@ -1,129 +1,116 @@
 import tkinter as tk
 from tkinter import ttk, filedialog
 import ttkbootstrap as tb
+from pathlib import Path
+
+from parser import parse_cmakelists 
 
 
 class OSSCheckerGUI(tb.Window):
-    def __init__(root):
+    def __init__(self):
         super().__init__(themename="darkly")
 
-        root.title("OSS Check mit CMake")
-        root.geometry("980x620")
-        root.resizable(False, False)
+        # Grundlayout 
+        self.title("OSS Check mit CMake")
+        self.geometry("980x620")
+        self.resizable(False, False)
 
-        # Titelbereich
-        
-        title = ttk.Label(
-            root,
-            text="OSS Check mit CMake",
-            font=("Segoe UI", 24, "bold")
-        )
+        self.selected_file = None
 
+        # Titel
+        title = ttk.Label(self, text="OSS Check mit CMake", font=("Segoe UI", 24, "bold"))
         title.pack(pady=(20, 5))
 
-        subtitle = ttk.Label(
-            root,
-            text="Open-Source-Lizenzanalyse für CMake-Projekte",
-            font=("Segoe UI", 12)
-        )
+        subtitle = ttk.Label(self, text="Bibliotheks- und Versionsanalyse", font=("Segoe UI", 12))
         subtitle.pack(pady=(0, 20))
 
-        
-        # ZENTRIERTES Button-Panel (keine rechte Leere!)
-        
-        
-        panel_bg = ttk.Frame(root, padding=15)
-        panel_bg.pack(fill="x", padx=30, pady=10)
-
-        # Inneres Panel — wird automatisch zentriert
-        button_panel = ttk.Frame(panel_bg)
+        # Buttons 
+        button_panel = ttk.Frame(self, padding=15)
         button_panel.pack()
 
-        btn_style = {"width": 20, "padding": 10}
+        button_style = {"width": 20, "padding": 8}
 
-        root.btn_load = ttk.Button(
+        ttk.Button(
             button_panel,
-            text="📁  Projekt laden",
+            text="📁 Datei auswählen",
             bootstyle="secondary",
-            command=root.load_project,
-            **btn_style
-        )
-        root.btn_load.pack(side="left", padx=10)
+            command=self.select_cmake_file,
+            **button_style
+        ).pack(side="left", padx=10)
 
-        root.btn_scan = ttk.Button(
+        ttk.Button(
             button_panel,
-            text="🟢  Scan starten",
+            text="🟢 Analyse starten",
             bootstyle="success",
-            command=root.start_scan,
-            **btn_style
-        )
-        root.btn_scan.pack(side="left", padx=10)
+            command=self.run_analysis,
+            **button_style
+        ).pack(side="left", padx=10)
 
-        root.btn_report = ttk.Button(
+        ttk.Button(
             button_panel,
-            text="📄  Bericht anzeigen",
-            bootstyle="info",
-            command=root.show_report,
-            **btn_style
-        )
-        root.btn_report.pack(side="left", padx=10)
+            text="❌ Beenden",
+            bootstyle="danger",
+            command=self.destroy,
+            **button_style
+        ).pack(side="left", padx=10)
 
-        
-        # Statusanzeige
-    
-        root.status_label = ttk.Label(
-            root,
-            text="Status: Bereit",
-            font=("Segoe UI", 12)
-        )
-        root.status_label.pack(pady=(15, 10))
+        # Statusanzeige 
+        self.status = ttk.Label(self, text="Status: Bereit", font=("Segoe UI", 12))
+        self.status.pack(pady=10)
 
-       
-        # Ergebnistabelle
-       
-        table_frame = ttk.Frame(root)
-        table_frame.pack(fill="both", expand=True, padx=20, pady=10)
+        # Tabelle 
+        table_container = ttk.Frame(self)
+        table_container.pack(fill="both", expand=True, padx=20, pady=10)
 
-        columns = ("name", "version", "license", "source", "compatibility")
-
-        root.table = ttk.Treeview(
-            table_frame,
-            columns=columns,
+        self.table = ttk.Treeview(
+            table_container,
+            columns=("name", "version"),
             show="headings",
-            height=12
+            height=15
         )
 
-        col_titles = {
-            "name": "Name",
-            "version": "Version",
-            "license": "Lizenz",
-            "source": "Quelle",
-            "compatibility": "Kompatibilität"
-        }
+        self.table.heading("name", text="Bibliothek")
+        self.table.heading("version", text="Version")
 
-        for col, title in col_titles.items():
-            root.table.heading(col, text=title)
-            root.table.column(col, width=150, anchor="center")
+        self.table.column("name", width=320, anchor="center")
+        self.table.column("version", width=150, anchor="center")
 
-        root.table.pack(fill="both", expand=True)
+        self.table.pack(fill="both", expand=True)
 
-   
-    # Funktionen für buttons
-    
-    def load_project(self):
-        path = filedialog.askdirectory()
+    # Datei auswählen 
+    def select_cmake_file(self):
+        path = filedialog.askopenfilename(
+            title="CMakeLists.txt auswählen",
+            filetypes=[("CMakeLists.txt", "CMakeLists.txt")]
+        )
+
         if path:
-            self.status_label.config(text=f"Projekt geladen: {path}")
+            self.selected_file = Path(path)
+            self.status.config(text=f"Datei ausgewählt: {path}")
+        else:
+            self.status.config(text="Keine Datei ausgewählt")
 
-    def start_scan(self):
-        self.status_label.config(text="Status: Scan läuft…")
+    # Analyse 
+    def run_analysis(self):
+        if not self.selected_file:
+            self.status.config(text="❌ Bitte zuerst eine Datei auswählen!")
+            return
 
-    def show_report(self):
-        self.status_label.config(text="Bericht wird geöffnet…")
+        libs = parse_cmakelists(self.selected_file)
+        if libs is None:
+            self.status.config(text="❌ Datei nicht gefunden!")
+            return
 
+        # Tabelle leeren
+        for item in self.table.get_children():
+            self.table.delete(item)
 
+        # Ergebnisse anzeigen
+        for name, version in libs:
+            self.table.insert("", "end", values=(name, version))
 
-# Startpunkt
+        self.status.config(text=f"Analyse abgeschlossen – {len(libs)} Bibliotheken gefunden")
+
 
 if __name__ == "__main__":
     app = OSSCheckerGUI()
