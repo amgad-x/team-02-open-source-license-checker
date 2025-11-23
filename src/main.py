@@ -3,7 +3,7 @@ from tkinter import ttk, filedialog
 import ttkbootstrap as tb
 from pathlib import Path
 
-from parser import parse_cmakelists 
+from parser import parse_Libs
 
 
 class OSSCheckerGUI(tb.Window):
@@ -96,7 +96,7 @@ class OSSCheckerGUI(tb.Window):
             self.status.config(text="❌ Bitte zuerst eine Datei auswählen!")
             return
 
-        libs = parse_cmakelists(self.selected_file)
+        libs = parse_Libs(self.selected_file)
         if libs is None:
             self.status.config(text="❌ Datei nicht gefunden!")
             return
