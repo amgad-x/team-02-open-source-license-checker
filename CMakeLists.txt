@@ -1,43 +1,22 @@
-cmake_minimum_required(VERSION 3.15)
-project(DemoApp VERSION 1.0 LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.20)
+project(TestProject VERSION 1.0 LANGUAGES CXX)
 
-# Finde externe Bibliotheken
-find_package(Qt6 COMPONENTS Widgets REQUIRED)
-find_package(Boost REQUIRED COMPONENTS filesystem system)
-find_package(OpenSSL REQUIRED)
+set(CMAKE_CXX_STANDARD 17)
 
-# Eigene Bibliothek
-add_library(MyLib
-    src/mylib.cpp
-    include/mylib.h
-)
 
-target_include_directories(MyLib
-    PUBLIC include
-)
+find_package(Boost 1.82 REQUIRED COMPONENTS filesystem system)  # Find Package beschreibt die genutzten Bibliothekspakete für das Cmake-Projekt (das wichtigste für uns)
+find_package(Qt6 6.6 REQUIRED COMPONENTS Core Widgets Gui)
+find_package(OpenSSL 3.0 REQUIRED)
+find_package(ZLIB 1.3 REQUIRED)
+find_package(CURL 8.1 REQUIRED)
 
-target_link_libraries(MyLib
-    PUBLIC Qt6::Widgets
-    PRIVATE OpenSSL::SSL)
-
-# Haupt-Executable
-add_executable(DemoApp
+add_executable(TestApp 
     src/main.cpp
 )
 
-target_link_libraries(DemoApp
-    PRIVATE MyLib
-    PRIVATE Boost::filesystem
-    PRIVATE Boost::system
-    PRIVATE pthread
-)
-
-# Optionales Plugin
-add_library(PluginA MODULE
-    plugins/plugin_a.cpp
-)
-
-target_link_libraries(PluginA
-    PUBLIC MyLib
-    PRIVATE Boost::filesystem
+target_link_libraries(TestApp   # target_link_libraries() beschreibt welches target welche genauen bibliotheken benutzt (weniger relevant für uns)
+    PRIVATE
+        Boost::filesystem
+        Boost::system
+        Qt6::Core
 )

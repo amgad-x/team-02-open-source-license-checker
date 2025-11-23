@@ -1,67 +1,33 @@
 from pathlib import Path
+import re
 
-cmakeliste = Path("CMakeLists.txt")
-print("Gefundene Datei:", cmakeliste)
-print("Existiert die Datei?", cmakeliste.exists())
+def parse_Libs(pfad: Path):     # Extrahiert externe Pakete + Version aus find_package().
+    
 
-inhalt = cmakeliste.read_text(encoding="utf-8")
-allezeilen = inhalt.splitlines()
+    if not pfad.exists():
+        return []
 
-for i, zeile in enumerate(allezeilen):
-    cleanzeile = zeile.strip()
+    text = pfad.read_text(encoding="utf-8")
 
-    if "target_link_libraries" in cleanzeile:
-        print(f"Block gefunden in Zeile {i+1}: {cleanzeile}")
+    # Regex fängt ab:
+    # find_package(  Paketname  (Version falls vorhanden)
+    muster = re.compile(
+        r"find_package\s*\(\s*"           # findet "find_package"
+        r"([A-Za-z0-9_]+)"                # findet Bibliotheksname
+        r"(?:\s+([0-9]+\.[0-9]+(?:\.[0-9]+)?))?"  # findet Version der Bibliothek falls vorhanden
+        , re.IGNORECASE
+    )
 
-        # Block einsammeln
-        block = []
-        block.append(cleanzeile)
+    ergebnisse = []
+    libliste = set()
 
-        j = i + 1
-        while j < len(allezeilen):
-            nächstzeile = allezeilen[j].strip()
+    for match in re.finditer(muster, text):
+        lib = match.group(1)
+        ver = match.group(2) if match.group(2) else ""
 
-            # Fall 1: Zeile ist nur ")" 
-            if nächstzeile == ")":
-                break
+        # Nur einmal
+        if lib not in libliste:
+            libliste.add(lib)
+            ergebnisse.append((lib, ver))
 
-            # Fall 2: ")" hängt am Ende der Zeile
-            if nächstzeile.endswith(")"):
-                # Bibliothekszeile ohne ")" speichern
-                sauberezeile = nächstzeile[:-1].strip()
-
-                if sauberezeile:
-                    block.append(sauberezeile)
-                break  # Block hier beenden
-
-            # Fall 3: normale Zeile 
-            block.append(nächstzeile)
-
-            j += 1
-
-
-        # --- HIER: Bibliotheken extrahieren ---
-        bibliotheken = []
-
-        for blockzeile in block:
-            worte = blockzeile.split()
-
-            # 1. Startzeile ignorieren
-            if "target_link_libraries" in blockzeile:
-                continue
-
-            # 2. Ende ignorieren
-            if blockzeile == ")":
-                continue
-
-            # 3. PUBLIC / PRIVATE / INTERFACE
-            if len(worte) == 2:
-                bibliotheken.append(worte[1])
-
-            # 4. Nur Bibliotheken ohne PUBLIC/PRIVATE
-            elif len(worte) == 1:
-                bibliotheken.append(worte[0])
-
-        print("Bibliotheken:", bibliotheken)
-        print()
-
+    return ergebnisse
