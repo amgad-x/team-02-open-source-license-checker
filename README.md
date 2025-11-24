@@ -28,7 +28,7 @@ Speicherung der Analyseergebnisse in JSON-Dateien (geplant)
 
 3. Benötigte Pakete installieren
 
-4. CMakeList bereitstellen
+4. CMakeList bereitstellen (Beispiel CMakeList im Projektordner vorhanden)
 
 5. Programm über "Main.py" starten
 
