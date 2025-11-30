@@ -1,33 +1,38 @@
 from pathlib import Path
 import re
 
-def parse_Libs(pfad: Path):     # Extrahiert externe Pakete + Version aus find_package().
+def parse_Libs(pfad: Path):
+ 
+    "Extrahiert aus allen find_package()-Aufrufen"
+    "NUR: (Bibliotheksname, Version)"
     
+
 
     if not pfad.exists():
         return []
 
     text = pfad.read_text(encoding="utf-8")
 
-    # Regex fängt ab:
-    # find_package(  Paketname  (Version falls vorhanden)
+    # Mustererkennung
     muster = re.compile(
-        r"find_package\s*\(\s*"           # findet "find_package"
-        r"([A-Za-z0-9_]+)"                # findet Bibliotheksname
-        r"(?:\s+([0-9]+\.[0-9]+(?:\.[0-9]+)?))?"  # findet Version der Bibliothek falls vorhanden
-        , re.IGNORECASE
+        r"find_package"                                        # Befehl
+        r"\s*\("                                               # "("
+        r"\s*(?P<name>[A-Za-z0-9_]+)\s*"                       # Bibliothekname
+        r"(?:(?P<version>[0-9]+\.[0-9]+(?:\.[0-9]+)?)\b)?"     # Version (Falls vorhanden)
+        r"(?:[^)]*)\)",                                        # Rest ignorieren bis ")"
+        re.IGNORECASE | re.DOTALL
     )
 
-    ergebnisse = []
-    libliste = set()
+    gefundene = []
+    schon_da = set()
 
-    for match in re.finditer(muster, text):
-        lib = match.group(1)
-        ver = match.group(2) if match.group(2) else ""
+    for match in muster.finditer(text):
+        name = match.group("name")
+        version = match.group("version") or ""
 
-        # Nur einmal
-        if lib not in libliste:
-            libliste.add(lib)
-            ergebnisse.append((lib, ver))
+        # Duplikate verhindern
+        if name not in schon_da:
+            schon_da.add(name)
+            gefundene.append((name, version))
 
-    return ergebnisse
+    return gefundene
