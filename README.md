@@ -17,6 +17,29 @@ Darstellung der Ergebnisse in einer übersichtlichen Tabelle (Tkinter-Widget)
 
 Vorbereitung auf Lizenzanalyse über externe Quellen (SPDX / GitHub APIs)
 
-Speicherung der Analyseergebnisse in JSON- oder SQLite-Dateien (geplant)
+Speicherung der Analyseergebnisse in JSON-Dateien (geplant)
+
+---
+
+## Anleitung zur Nutzung
+1. Python installieren (falls noch nicht)
+
+2. Projekt herunterladen
+
+3. Benötigte Pakete installieren
+
+4. CMakeList bereitstellen (Beispiel CMakeList im Projektordner vorhanden)
+
+5. Programm über "Main.py" starten
+
+---
+
+## Requirements
+
+1. Python 3.8 oder höher
+
+2. Python-Bibliothek: ttkbootstrap ("pip install ttkbootstrap" im Terminal eingeben)
+
+3. Standardmodule (bereits in Python enthalten): tkinter, pathlib, re
 
 
