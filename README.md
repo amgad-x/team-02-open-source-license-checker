@@ -43,7 +43,7 @@ Installation der benötigten Bibliotheken: "ttkbootstrap"
 
 ## Download & Installation
 
-1. Projekt herunterladen 
+Projekt Klonen
 
 "git clone https://gitlab.rz.htw-berlin.de/softwareentwicklungsprojekt/wise2025-26/team-02-open-source-license-checker-gfai-bvvi.git"
 
