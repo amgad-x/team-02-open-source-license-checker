@@ -1,45 +1,105 @@
 # OSS Check mit CMake
 
+OSS Check ist ein Python-basiertes Desktop-Tool zur automatischen Erkennung von
+in CMake-Projekten verwendeten Bibliotheken.  
+Die Anwendung bietet eine grafische Benutzeroberfläche (GUI), mit der eine
+"CMakeLists.txt" eingelesen und die darin eingebundenen Bibliotheken erkannt und angezeigt werden.
+
+---
+
 ## Projektziel
-Das Ziel dieses Projekts ist die Entwicklung eines Tools zur Erkennung und Verwaltung von Open-Source-Bibliotheken in CMake-basierten Softwareprojekten.
-Die Anwendung bietet eine grafische Benutzeroberfläche (GUI), mit der eine CMakeLists.txt-Datei eingelesen und die darin verwendeten Bibliotheken automatisch erkannt und angezeigt werden können.
 
-Die erkannten Informationen zu den Bibliotheken (Name, Version und später Lizenzdaten) werden analysiert, in einer lokalen Datenstruktur gespeichert und können für weitere Schritte – wie Lizenzprüfung und Berichtserstellung – genutzt werden.
+Ziel dieses Projekts ist die Entwicklung eines Tools, das Entwickler dabei unterstützt,
+eingebundene Open-Source-Bibliotheken in CMake-Projekten transparent zu machen.
 
----
+Der aktuelle Funktionsumfang umfasst:
 
-## Hauptfunktionen
-GUI-basierte Analyse einer CMakeLists.txt-Datei
+- Erkennen von Bibliotheken in CMakeLists.txt
+- Auslesen von Bibliotheksnamen
+- Auslesen vorhandener Versionsangaben
+- Anzeige der Ergebnisse in einer übersichtlichen Tabelle (GUI)
 
-Manuelles Parsing zur Erkennung der verwendeten Bibliotheken und ihrer Versionen
-
-Darstellung der Ergebnisse in einer übersichtlichen Tabelle (Tkinter-Widget)
-
-Vorbereitung auf Lizenzanalyse über externe Quellen (SPDX / GitHub APIs)
-
-Speicherung der Analyseergebnisse in JSON-Dateien (geplant)
+Zukünftig sollen Lizenzinformationen und weitere Analysefunktionen ergänzt werden.
 
 ---
 
-## Anleitung zur Nutzung
-1. Python installieren (falls noch nicht)
+## Systemanforderungen
 
-2. Projekt herunterladen
-
-3. Benötigte Pakete installieren
-
-4. CMakeList bereitstellen (Beispiel CMakeList im Projektordner vorhanden)
-
-5. Programm über "Main.py" starten
+- Python 3.10 oder höher  
+- Windows, Linux oder macOS  
 
 ---
 
 ## Requirements
 
-1. Python 3.8 oder höher
+Installation der benötigten Bibliotheken: "ttkbootstrap"
 
-2. Python-Bibliothek: ttkbootstrap ("pip install ttkbootstrap" im Terminal eingeben)
+**Standardbibliotheken (bereits enthalten):**
+- tkinter
+- pathlib
+- re
 
-3. Standardmodule (bereits in Python enthalten): tkinter, pathlib, re
+---
+
+## Download & Installation
+
+1. Projekt herunterladen 
+
+"git clone https://gitlab.rz.htw-berlin.de/softwareentwicklungsprojekt/wise2025-26/team-02-open-source-license-checker-gfai-bvvi.git"
+
+"cd team-02-open-source-license-checker-gfai-bvvi"
+
+oder: 
+
+ZIP herunterladen und entpacken.
+
+---
+
+## Virtuelle Umgebung einrichten
+
+Windows: "py -m venv venv"
+         "venv\Scripts\activate"
+
+Linux/macOS: "python -m venv venv"
+             "source venv/bin/activate"   
+
+---
+
+## Requirements installieren
+
+pip install -r requirements.txt
+
+---
+
+## Nutzung
+
+1. Virtuelle Umgebung aktivieren  
+
+2. Programm starten: "python main.py"
+
+3. Im GUI:
+- "Datei auswählen" klicken  
+- eine "CMakeLists.txt" wählen  
+- die extrahierten Bibliotheken erscheinen automatisch in der Tabelle  
+
+---
+
+## Geplante Erweiterungen
+
+- Automatische Lizenzabfragen über externe APIs (Libraries.io/GitHub)
+- Lizenzkompatibilität prüfen
+- Speicherung der Analyse in JSON-Dateien  
+- Export als CSV oder PDF  
+
+---
+
+## Lizenz
+
+Dieses Projekt verwendet die MIT-Lizenz.  
+Es darf frei verwendet, verändert und erweitert werden.
+
+
+
+
 
 
