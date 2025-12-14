@@ -1,7 +1,11 @@
 import tkinter as tk
-from tkinter import ttk, filedialog
+from tkinter import ttk, filedialog, messagebox
 import ttkbootstrap as tb
 from pathlib import Path
+import json
+
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfgen import canvas
 
 from parser import parse_Libs
 
@@ -16,6 +20,7 @@ class OSSCheckerGUI(tb.Window):
         self.resizable(False, False)
 
         self.selected_file = None
+        self.libs = []
 
         # Titel
         title = ttk.Label(self, text="OSS Check mit CMake", font=("Segoe UI", 24, "bold"))
@@ -43,6 +48,14 @@ class OSSCheckerGUI(tb.Window):
             text="🟢 Analyse starten",
             bootstyle="success",
             command=self.run_analysis,
+            **button_style
+        ).pack(side="left", padx=10)
+
+        ttk.Button(
+            button_panel,
+            text="💾 Export",
+            bootstyle="info",
+            command=self.export_data,
             **button_style
         ).pack(side="left", padx=10)
 
@@ -95,33 +108,100 @@ class OSSCheckerGUI(tb.Window):
     # Analyse
     def run_analysis(self):
         if not self.selected_file:
-            self.status.config(text="❌ Bitte zuerst eine Datei auswählen!")
+            messagebox.showwarning(
+                "Keine Datei ausgewählt",
+                "Bitte wählen Sie zuerst eine CMakeLists.txt aus."
+            )
             return
 
         libs = parse_Libs(self.selected_file)
         if libs is None:
-            self.status.config(text="❌ Datei nicht gefunden!")
+            messagebox.showerror(
+                "Analysefehler",
+                "Die Datei konnte nicht analysiert werden."
+            )
             return
 
-        # Tabelle leeren
+        self.libs = libs
+
         for item in self.table.get_children():
             self.table.delete(item)
 
-        # Ergebnisse anzeigen 
         for lib in libs:
-            name = lib.get("name", "")
-            version = lib.get("version", "")
-            license_value = lib.get("license") or "Unbekannt"
-
             self.table.insert(
                 "",
                 "end",
-                values=(name, version, license_value)
+                values=(
+                    lib.get("name"),
+                    lib.get("version"),
+                    lib.get("license") or "Unbekannt"
+                )
             )
 
         self.status.config(
             text=f"Analyse abgeschlossen – {len(libs)} Bibliotheken gefunden"
         )
+
+    # Export als JSON oder PDF
+    def export_data(self):
+        if not self.libs:
+            messagebox.showwarning(
+                "Kein Export möglich",
+                "Bitte führen Sie zuerst eine Analyse durch."
+            )
+            return
+
+        save_path = filedialog.asksaveasfilename(
+            title="Export speichern",
+            defaultextension=".json",
+            filetypes=[
+                ("JSON-Datei", "*.json"),
+                ("PDF-Datei", "*.pdf")
+            ]
+        )
+
+        if not save_path:
+            return
+
+        try:
+            if save_path.endswith(".json"):
+                self.export_json(save_path)
+            elif save_path.endswith(".pdf"):
+                self.export_pdf(save_path)
+
+            messagebox.showinfo(
+                "Export erfolgreich",
+                "Die Datei wurde erfolgreich gespeichert."
+            )
+
+        except Exception:
+            messagebox.showerror(
+                "Exportfehler",
+                "Die Datei konnte nicht exportiert werden."
+            )
+
+    def export_json(self, path):
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(self.libs, f, indent=4, ensure_ascii=False)
+
+    def export_pdf(self, path):
+        c = canvas.Canvas(path, pagesize=A4)
+        width, height = A4
+
+        y = height - 40
+        c.setFont("Helvetica", 10)
+        c.drawString(40, y, "OSS Bibliotheksanalyse")
+        y -= 30
+
+        for lib in self.libs:
+            text = f"{lib.get('name')} | {lib.get('version')} | {lib.get('license') or 'Unbekannt'}"
+            c.drawString(40, y, text)
+            y -= 15
+            if y < 40:
+                c.showPage()
+                y = height - 40
+
+        c.save()
 
 
 if __name__ == "__main__":
