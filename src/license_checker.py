@@ -1,14 +1,8 @@
-# src/license_checker.py
+from api.libraries_io import fetch_license
 
 def get_license_for_library(library_name: str):
     """
-    Placeholder-Funktion zur späteren API-Integration (z. B. GitHub API).
-
-    Aktuell:
-    - Keine API-Anbindung
-    - Gibt None zurück
-
-    Später:
-    - Ermittelt die Lizenz automatisch über eine externe API
+    Ermittelt die Lizenz einer Bibliothek über die Libraries.io API.
+    Gibt einen Lizenz-String oder None zurück.
     """
-    return None
+    return fetch_license(library_name)
