@@ -32,7 +32,7 @@ Zukünftig sollen Lizenzinformationen und weitere Analysefunktionen ergänzt wer
 
 ## Requirements
 
-Installation der benötigten Bibliotheken: "ttkbootstrap"
+Installation der benötigten Bibliotheken: "ttkbootstrap" , "requests"
 
 **Standardbibliotheken (bereits enthalten):**
 - tkinter
