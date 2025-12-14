@@ -12,7 +12,7 @@ from parser import parse_Libs
 
 class OSSCheckerGUI(tb.Window):
     def __init__(self):
-        super().__init__(themename="darkly")
+        super().__init__(themename="superhero")
 
         # Grundlayout
         self.title("OSS Check mit CMake")
@@ -23,10 +23,14 @@ class OSSCheckerGUI(tb.Window):
         self.libs = []
 
         # Titel
-        title = ttk.Label(self, text="OSS Check mit CMake", font=("Segoe UI", 24, "bold"))
+        FONT_TITLE = ("Segoe UI", 24, "bold")
+        FONT_SUBTITLE = ("Segoe UI", 12)
+        FONT_NORMAL = ("Segoe UI", 11)
+
+        title = ttk.Label(self, text="OSS Check mit CMake", font=FONT_TITLE)
         title.pack(pady=(20, 5))
 
-        subtitle = ttk.Label(self, text="Bibliotheks- und Versionsanalyse", font=("Segoe UI", 12))
+        subtitle = ttk.Label(self, text="Bibliotheks- und Versionsanalyse", font=FONT_SUBTITLE)
         subtitle.pack(pady=(0, 20))
 
         # Buttons
@@ -38,7 +42,7 @@ class OSSCheckerGUI(tb.Window):
         ttk.Button(
             button_panel,
             text="📁 Datei auswählen",
-            bootstyle="secondary",
+            bootstyle="secondary-outline",
             command=self.select_cmake_file,
             **button_style
         ).pack(side="left", padx=10)
@@ -62,14 +66,20 @@ class OSSCheckerGUI(tb.Window):
         ttk.Button(
             button_panel,
             text="❌ Beenden",
-            bootstyle="danger",
+            bootstyle="danger-outline",
             command=self.destroy,
             **button_style
         ).pack(side="left", padx=10)
 
         # Statusanzeige
-        self.status = ttk.Label(self, text="Status: Bereit", font=("Segoe UI", 12))
-        self.status.pack(pady=10)
+        status_frame = ttk.Frame(self, padding=10, bootstyle="secondary")
+        status_frame.pack(fill="x", padx=20, pady=10)
+        self.status = ttk.Label(
+            status_frame,
+            text="Status: Bereit",
+            font=FONT_NORMAL
+        )
+        self.status.pack()
 
         # Tabelle
         table_container = ttk.Frame(self)
@@ -89,6 +99,9 @@ class OSSCheckerGUI(tb.Window):
         self.table.column("name", width=320, anchor="center")
         self.table.column("version", width=150, anchor="center")
         self.table.column("license", width=200, anchor="center")
+
+        self.table.tag_configure("oddrow", background="#2b2b2b")
+        self.table.tag_configure("evenrow", background="#1f1f1f")
 
         self.table.pack(fill="both", expand=True)
 
