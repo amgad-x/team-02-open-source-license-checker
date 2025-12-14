@@ -15,8 +15,8 @@ eingebundene Open-Source-Bibliotheken in CMake-Projekten transparent zu machen.
 Der aktuelle Funktionsumfang umfasst:
 
 - Erkennen von Bibliotheken in CMakeLists.txt
-- Auslesen von Bibliotheksnamen
-- Auslesen vorhandener Versionsangaben
+- Auslesen von Bibliotheksnamen und Versionsangaben
+- Automatische Ermittlung und Anzeige der Lizenzinformationen
 - Anzeige der Ergebnisse in einer übersichtlichen Tabelle (GUI)
 
 Zukünftig sollen Lizenzinformationen und weitere Analysefunktionen ergänzt werden.
@@ -32,7 +32,8 @@ Zukünftig sollen Lizenzinformationen und weitere Analysefunktionen ergänzt wer
 
 ## Requirements
 
-Installation der benötigten Bibliotheken: "ttkbootstrap" , "requests"
+- `ttkbootstrap` – für modernes GUI-Design  
+- `requests` – für API-Kommunikation (z. B. Lizenzabfragen) 
 
 **Standardbibliotheken (bereits enthalten):**
 - tkinter
@@ -75,21 +76,20 @@ pip install -r requirements.txt
 
 1. Virtuelle Umgebung aktivieren  
 
-2. Programm starten: "python main.py"
+2. Programm starten: "python src/main.py"
 
 3. Im GUI:
 - "Datei auswählen" klicken  
 - eine "CMakeLists.txt" wählen  
-- die extrahierten Bibliotheken erscheinen automatisch in der Tabelle  
-
+-Die extrahierten Bibliotheken werden mit Name, Version und Lizenz in der Tabelle angezeigt. 
 ---
 
 ## Geplante Erweiterungen
 
-- Automatische Lizenzabfragen über externe APIs (Libraries.io/GitHub)
-- Lizenzkompatibilität prüfen
-- Speicherung der Analyse in JSON-Dateien  
-- Export als CSV oder PDF  
+- Lizenzinformationen direkt über Libraries.io-API abrufen
+- Ergebnisse als JSON speichern
+- Erweiterte Fehlerbehandlung bei API-Ausfällen
+- Exportfunktionen (CSV/PDF) 
 
 ---
 
