@@ -3,22 +3,23 @@ import re
 from license_checker import get_license_for_library
 
 
-def parse_Libs(pfad: Path):
+def parse_Libs(path: Path):
     """
-    Extrahiert find_package()-Aufrufe aus CMakeLists.txt
-    Rückgabe:
-    Liste von Dictionaries mit:
+    Extracts find_package() calls from a CMakeLists.txt file.
+
+    Returns:
+    A list of dictionaries containing:
     - name
     - version
-    - license (vorerst None)
+    - license (initially None)
     """
 
-    if not pfad.exists():
+    if not path.exists():
         return []
 
-    text = pfad.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8")
 
-    muster = re.compile(
+    pattern = re.compile(
         r"find_package"
         r"\s*\("
         r"\s*(?P<name>[A-Za-z0-9_]+)\s*"
@@ -27,22 +28,22 @@ def parse_Libs(pfad: Path):
         re.IGNORECASE | re.DOTALL
     )
 
-    gefundene = []
-    schon_da = set()
+    found_libs = []
+    seen = set()
 
-    for match in muster.finditer(text):
+    for match in pattern.finditer(text):
         name = match.group("name")
         version = match.group("version") or ""
 
-        if name not in schon_da:
-            schon_da.add(name)
+        if name not in seen:
+            seen.add(name)
 
             license_value = get_license_for_library(name)
 
-            gefundene.append({
+            found_libs.append({
                 "name": name,
                 "version": version,
                 "license": license_value
             })
 
-    return gefundene
+    return seen

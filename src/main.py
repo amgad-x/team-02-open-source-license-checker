@@ -71,7 +71,7 @@ class OSSCheckerGUI(tb.Window):
 
         self.table.heading("name", text="Bibliothek")
         self.table.heading("version", text="Version")
-        self.table.heading("license", text="License")
+        self.table.heading("license", text="Lizenz")
 
         self.table.column("name", width=320, anchor="center")
         self.table.column("version", width=150, anchor="center")
