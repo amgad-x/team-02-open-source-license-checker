@@ -46,4 +46,4 @@ def parse_Libs(path: Path):
                 "license": license_value
             })
 
-    return seen
+    return found_libs
