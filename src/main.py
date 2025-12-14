@@ -10,7 +10,7 @@ class OSSCheckerGUI(tb.Window):
     def __init__(self):
         super().__init__(themename="darkly")
 
-        # Grundlayout 
+        # Grundlayout
         self.title("OSS Check mit CMake")
         self.geometry("980x620")
         self.resizable(False, False)
@@ -24,7 +24,7 @@ class OSSCheckerGUI(tb.Window):
         subtitle = ttk.Label(self, text="Bibliotheks- und Versionsanalyse", font=("Segoe UI", 12))
         subtitle.pack(pady=(0, 20))
 
-        # Buttons 
+        # Buttons
         button_panel = ttk.Frame(self, padding=15)
         button_panel.pack()
 
@@ -54,30 +54,32 @@ class OSSCheckerGUI(tb.Window):
             **button_style
         ).pack(side="left", padx=10)
 
-        # Statusanzeige 
+        # Statusanzeige
         self.status = ttk.Label(self, text="Status: Bereit", font=("Segoe UI", 12))
         self.status.pack(pady=10)
 
-        # Tabelle 
+        # Tabelle
         table_container = ttk.Frame(self)
         table_container.pack(fill="both", expand=True, padx=20, pady=10)
 
         self.table = ttk.Treeview(
             table_container,
-            columns=("name", "version"),
+            columns=("name", "version", "license"),
             show="headings",
             height=15
         )
 
         self.table.heading("name", text="Bibliothek")
         self.table.heading("version", text="Version")
+        self.table.heading("license", text="License")
 
         self.table.column("name", width=320, anchor="center")
         self.table.column("version", width=150, anchor="center")
+        self.table.column("license", width=200, anchor="center")
 
         self.table.pack(fill="both", expand=True)
 
-    # Datei auswählen 
+    # Datei auswählen
     def select_cmake_file(self):
         path = filedialog.askopenfilename(
             title="CMakeLists.txt auswählen",
@@ -90,7 +92,7 @@ class OSSCheckerGUI(tb.Window):
         else:
             self.status.config(text="Keine Datei ausgewählt")
 
-    # Analyse 
+    # Analyse
     def run_analysis(self):
         if not self.selected_file:
             self.status.config(text="❌ Bitte zuerst eine Datei auswählen!")
@@ -105,11 +107,21 @@ class OSSCheckerGUI(tb.Window):
         for item in self.table.get_children():
             self.table.delete(item)
 
-        # Ergebnisse anzeigen
-        for name, version in libs:
-            self.table.insert("", "end", values=(name, version))
+        # Ergebnisse anzeigen 
+        for lib in libs:
+            name = lib.get("name", "")
+            version = lib.get("version", "")
+            license_value = lib.get("license") or "Unbekannt"
 
-        self.status.config(text=f"Analyse abgeschlossen – {len(libs)} Bibliotheken gefunden")
+            self.table.insert(
+                "",
+                "end",
+                values=(name, version, license_value)
+            )
+
+        self.status.config(
+            text=f"Analyse abgeschlossen – {len(libs)} Bibliotheken gefunden"
+        )
 
 
 if __name__ == "__main__":

@@ -1,25 +1,29 @@
 from pathlib import Path
 import re
+from license_checker import get_license_for_library
+
 
 def parse_Libs(pfad: Path):
- 
-    "Extrahiert aus allen find_package()-Aufrufen"
-    "NUR: (Bibliotheksname, Version)"
-    
-
+    """
+    Extrahiert find_package()-Aufrufe aus CMakeLists.txt
+    Rückgabe:
+    Liste von Dictionaries mit:
+    - name
+    - version
+    - license (vorerst None)
+    """
 
     if not pfad.exists():
         return []
 
     text = pfad.read_text(encoding="utf-8")
 
-    # Mustererkennung
     muster = re.compile(
-        r"find_package"                                        # Befehl
-        r"\s*\("                                               # "("
-        r"\s*(?P<name>[A-Za-z0-9_]+)\s*"                       # Bibliothekname
-        r"(?:(?P<version>[0-9]+\.[0-9]+(?:\.[0-9]+)?)\b)?"     # Version (Falls vorhanden)
-        r"(?:[^)]*)\)",                                        # Rest ignorieren bis ")"
+        r"find_package"
+        r"\s*\("
+        r"\s*(?P<name>[A-Za-z0-9_]+)\s*"
+        r"(?:(?P<version>[0-9]+\.[0-9]+(?:\.[0-9]+)?)\b)?"
+        r"(?:[^)]*)\)",
         re.IGNORECASE | re.DOTALL
     )
 
@@ -30,9 +34,15 @@ def parse_Libs(pfad: Path):
         name = match.group("name")
         version = match.group("version") or ""
 
-        # Duplikate verhindern
         if name not in schon_da:
             schon_da.add(name)
-            gefundene.append((name, version))
+
+            license_value = get_license_for_library(name)
+
+            gefundene.append({
+                "name": name,
+                "version": version,
+                "license": license_value
+            })
 
     return gefundene
