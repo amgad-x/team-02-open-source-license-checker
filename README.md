@@ -33,7 +33,8 @@ Zukünftig sollen Lizenzinformationen und weitere Analysefunktionen ergänzt wer
 ## Requirements
 
 - `ttkbootstrap` – für modernes GUI-Design  
-- `requests` – für API-Kommunikation (z. B. Lizenzabfragen) 
+- `requests` – für API-Kommunikation (z. B. Lizenzabfragen)
+- `reportlab` – für den Export der Analyseergebnisse als PDF
 
 **Standardbibliotheken (bereits enthalten):**
 - tkinter
