@@ -22,14 +22,17 @@ class OSSCheckerGUI(tb.Window):
         self.selected_file = None
         self.libs = []
 
-        # Titel
+        # Fonts
         FONT_TITLE = ("Segoe UI", 24, "bold")
         FONT_SUBTITLE = ("Segoe UI", 12)
         FONT_NORMAL = ("Segoe UI", 11)
 
+
+        # Header
         title = ttk.Label(self, text="OSS Check mit CMake", font=FONT_TITLE)
         title.pack(pady=(20, 5))
 
+        
         subtitle = ttk.Label(self, text="Bibliotheks- und Versionsanalyse", font=FONT_SUBTITLE)
         subtitle.pack(pady=(0, 20))
 
@@ -39,30 +42,38 @@ class OSSCheckerGUI(tb.Window):
 
         button_style = {"width": 20, "padding": 8}
 
+         # File select button (always enabled)
         ttk.Button(
             button_panel,
             text="📁 Datei auswählen",
-            bootstyle="secondary-outline",
+            bootstyle="secondary",
             command=self.select_cmake_file,
             **button_style
         ).pack(side="left", padx=10)
 
-        ttk.Button(
+         # Analyse button (disabled until file is selected)
+        self.analyse_button = ttk.Button(
             button_panel,
             text="🟢 Analyse starten",
             bootstyle="success",
             command=self.run_analysis,
             **button_style
-        ).pack(side="left", padx=10)
+        )
+        self.analyse_button.pack(side="left", padx=10)
+        self.analyse_button.config(state="disabled")
 
-        ttk.Button(
+         # Export button (disabled until analysis is done)
+        self.export_button = ttk.Button(
             button_panel,
             text="💾 Export",
             bootstyle="info",
             command=self.export_data,
             **button_style
-        ).pack(side="left", padx=10)
+        )
+        self.export_button.pack(side="left", padx=10)
+        self.export_button.config(state="disabled")
 
+         # Exit button
         ttk.Button(
             button_panel,
             text="❌ Beenden",
@@ -71,17 +82,13 @@ class OSSCheckerGUI(tb.Window):
             **button_style
         ).pack(side="left", padx=10)
 
-        # Statusanzeige
+        # Status bar
         status_frame = ttk.Frame(self, padding=10, bootstyle="secondary")
         status_frame.pack(fill="x", padx=20, pady=10)
-        self.status = ttk.Label(
-            status_frame,
-            text="Status: Bereit",
-            font=FONT_NORMAL
-        )
+        self.status = ttk.Label(status_frame, text="Status: Bereit", font=FONT_NORMAL)
         self.status.pack()
 
-        # Tabelle
+        # Table
         table_container = ttk.Frame(self)
         table_container.pack(fill="both", expand=True, padx=20, pady=10)
 
@@ -100,12 +107,9 @@ class OSSCheckerGUI(tb.Window):
         self.table.column("version", width=150, anchor="center")
         self.table.column("license", width=200, anchor="center")
 
-        self.table.tag_configure("oddrow", background="#2b2b2b")
-        self.table.tag_configure("evenrow", background="#1f1f1f")
-
         self.table.pack(fill="both", expand=True)
 
-    # Datei auswählen
+    # File selection
     def select_cmake_file(self):
         path = filedialog.askopenfilename(
             title="CMakeLists.txt auswählen",
@@ -115,106 +119,61 @@ class OSSCheckerGUI(tb.Window):
         if path:
             self.selected_file = Path(path)
             self.status.config(text=f"Datei ausgewählt: {path}")
-        else:
-            self.status.config(text="Keine Datei ausgewählt")
-
-    # Analyse
+            self.analyse_button.config(state="normal")
+            self.export_button.config(state="disabled")
+     
+     #Analysis
     def run_analysis(self):
         if not self.selected_file:
-            messagebox.showwarning(
-                "Keine Datei ausgewählt",
-                "Bitte wählen Sie zuerst eine CMakeLists.txt aus."
-            )
             return
 
         libs = parse_Libs(self.selected_file)
-        if libs is None:
-            messagebox.showerror(
-                "Analysefehler",
-                "Die Datei konnte nicht analysiert werden."
-            )
+        if not libs:
+            messagebox.showerror("Analysefehler", "Analyse fehlgeschlagen")
             return
 
         self.libs = libs
-
+        
+        # Clear table
         for item in self.table.get_children():
             self.table.delete(item)
 
+        # Insert results
         for lib in libs:
             self.table.insert(
                 "",
                 "end",
-                values=(
-                    lib.get("name"),
-                    lib.get("version"),
-                    lib.get("license") or "Unbekannt"
-                )
+                values=(lib.get("name"), lib.get("version"), lib.get("license") or "Unbekannt")
             )
 
-        self.status.config(
-            text=f"Analyse abgeschlossen – {len(libs)} Bibliotheken gefunden"
-        )
+        self.status.config(text=f"Analyse abgeschlossen – {len(libs)} Bibliotheken gefunden")
+        self.export_button.config(state="normal")
 
-    # Export als JSON oder PDF
+        
+    # Export
     def export_data(self):
         if not self.libs:
-            messagebox.showwarning(
-                "Kein Export möglich",
-                "Bitte führen Sie zuerst eine Analyse durch."
-            )
             return
 
         save_path = filedialog.asksaveasfilename(
             title="Export speichern",
             defaultextension=".json",
-            filetypes=[
-                ("JSON-Datei", "*.json"),
-                ("PDF-Datei", "*.pdf")
-            ]
+            filetypes=[("JSON-Datei", "*.json"), ("PDF-Datei", "*.pdf")]
         )
 
         if not save_path:
             return
 
-        try:
-            if save_path.endswith(".json"):
-                self.export_json(save_path)
-            elif save_path.endswith(".pdf"):
-                self.export_pdf(save_path)
-
-            messagebox.showinfo(
-                "Export erfolgreich",
-                "Die Datei wurde erfolgreich gespeichert."
-            )
-
-        except Exception:
-            messagebox.showerror(
-                "Exportfehler",
-                "Die Datei konnte nicht exportiert werden."
-            )
-
-    def export_json(self, path):
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(self.libs, f, indent=4, ensure_ascii=False)
-
-    def export_pdf(self, path):
-        c = canvas.Canvas(path, pagesize=A4)
-        width, height = A4
-
-        y = height - 40
-        c.setFont("Helvetica", 10)
-        c.drawString(40, y, "OSS Bibliotheksanalyse")
-        y -= 30
-
-        for lib in self.libs:
-            text = f"{lib.get('name')} | {lib.get('version')} | {lib.get('license') or 'Unbekannt'}"
-            c.drawString(40, y, text)
-            y -= 15
-            if y < 40:
-                c.showPage()
-                y = height - 40
-
-        c.save()
+        if save_path.endswith(".json"):
+            with open(save_path, "w", encoding="utf-8") as f:
+                json.dump(self.libs, f, indent=4, ensure_ascii=False)
+        else:
+            c = canvas.Canvas(save_path, pagesize=A4)
+            y = A4[1] - 40
+            for lib in self.libs:
+                c.drawString(40, y, f"{lib['name']} | {lib['version']} | {lib.get('license','Unbekannt')}")
+                y -= 15
+            c.save()
 
 
 if __name__ == "__main__":
