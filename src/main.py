@@ -109,7 +109,7 @@ class OSSCheckerGUI(tb.Window):
     def select_cmake_file(self):
         path = filedialog.askopenfilename(
             title="CMakeLists.txt auswählen",
-            filetypes=[("CMakeLists.txt", "CMakeLists.txt")]
+            filetypes=[("CMakeLists.txt", ".txt")]
         )
 
         if path:
