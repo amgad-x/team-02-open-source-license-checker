@@ -1,0 +1,63 @@
+cmake_minimum_required(VERSION 3.20)
+project(ConfigToolkit VERSION 0.6.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+option(BUILD_TOOLS "Build CLI tools" ON)
+option(BUILD_TESTING "Build tests" ON)
+
+# Dependencies (7) – common config/storage + tests
+find_package(yaml-cpp 0.7 REQUIRED)
+find_package(nlohmann_json 3.11 REQUIRED)
+find_package(Boost 1.74 REQUIRED COMPONENTS filesystem system)
+find_package(SQLite3 3.39 REQUIRED)
+find_package(fmt 10.0 REQUIRED)
+find_package(spdlog 1.12 REQUIRED)
+find_package(GTest 1.13 REQUIRED)
+
+add_library(configtoolkit
+  src/config/loader.cpp
+  src/config/loader.hpp
+  src/db/sqlite_store.cpp
+  src/db/sqlite_store.hpp
+)
+
+target_include_directories(configtoolkit PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+)
+
+target_link_libraries(configtoolkit PUBLIC
+  yaml-cpp
+  nlohmann_json::nlohmann_json
+  Boost::filesystem
+  Boost::system
+  fmt::fmt
+  spdlog::spdlog
+)
+
+if(TARGET SQLite::SQLite3)
+  target_link_libraries(configtoolkit PUBLIC SQLite::SQLite3)
+elseif(TARGET SQLite3::SQLite3)
+  target_link_libraries(configtoolkit PUBLIC SQLite3::SQLite3)
+endif()
+
+if(BUILD_TOOLS)
+  add_executable(configdump tools/configdump.cpp)
+  target_link_libraries(configdump PRIVATE configtoolkit)
+endif()
+
+if(BUILD_TESTING)
+  enable_testing()
+  add_executable(configtoolkit_tests
+    tests/test_loader.cpp
+    tests/test_store.cpp
+  )
+  target_link_libraries(configtoolkit_tests PRIVATE
+    configtoolkit
+    GTest::gtest
+    GTest::gtest_main
+  )
+  add_test(NAME configtoolkit.unit COMMAND configtoolkit_tests)
+endif()

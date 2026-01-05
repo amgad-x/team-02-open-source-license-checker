@@ -1,0 +1,46 @@
+cmake_minimum_required(VERSION 3.20)
+project(DesktopClient VERSION 1.4.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+option(BUILD_TOOLS "Build extra tools" OFF)
+
+# Dependencies (7) – common libs
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Network)
+find_package(Boost 1.74 REQUIRED COMPONENTS filesystem program_options)
+find_package(OpenSSL 3.0 REQUIRED)
+find_package(ZLIB 1.2 REQUIRED)
+find_package(CURL 7.88 REQUIRED)
+find_package(fmt 10.0 REQUIRED)
+find_package(spdlog 1.12 REQUIRED)
+
+add_executable(desktop_client
+  src/main.cpp
+  src/app/app.cpp
+  src/app/app.hpp
+  src/net/http_client.cpp
+  src/net/http_client.hpp
+  src/ui/mainwindow.cpp
+  src/ui/mainwindow.hpp
+)
+
+target_link_libraries(desktop_client PRIVATE
+  Qt6::Widgets
+  Qt6::Network
+  Boost::filesystem
+  Boost::program_options
+  OpenSSL::SSL
+  OpenSSL::Crypto
+  ZLIB::ZLIB
+  CURL::libcurl
+  fmt::fmt
+  spdlog::spdlog
+)
+
+target_compile_definitions(desktop_client PRIVATE
+  APP_VERSION="${PROJECT_VERSION}"
+)
+
+install(TARGETS desktop_client RUNTIME DESTINATION bin)

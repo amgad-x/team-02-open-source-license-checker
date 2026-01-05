@@ -1,0 +1,49 @@
+cmake_minimum_required(VERSION 3.20)
+project(WebService VERSION 0.9.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+option(ENABLE_TLS "Enable TLS support" ON)
+
+# Dependencies (7) – common server stack
+find_package(Poco 1.12 REQUIRED COMPONENTS Foundation Net JSON Util)
+find_package(OpenSSL 3.0 REQUIRED)
+find_package(ZLIB 1.2 REQUIRED)
+find_package(SQLite3 3.39 REQUIRED)
+find_package(nlohmann_json 3.11 REQUIRED)
+find_package(fmt 10.0 REQUIRED)
+find_package(spdlog 1.12 REQUIRED)
+
+add_executable(web_service
+  src/main.cpp
+  src/server/server.cpp
+  src/server/server.hpp
+  src/db/repository.cpp
+  src/db/repository.hpp
+)
+
+target_link_libraries(web_service PRIVATE
+  Poco::Foundation
+  Poco::Net
+  Poco::JSON
+  Poco::Util
+  ZLIB::ZLIB
+  nlohmann_json::nlohmann_json
+  fmt::fmt
+  spdlog::spdlog
+)
+
+if(ENABLE_TLS)
+  target_link_libraries(web_service PRIVATE OpenSSL::SSL OpenSSL::Crypto)
+  target_compile_definitions(web_service PRIVATE ENABLE_TLS=1)
+endif()
+
+# SQLite3 target name differs by platform/package
+if(TARGET SQLite::SQLite3)
+  target_link_libraries(web_service PRIVATE SQLite::SQLite3)
+elseif(TARGET SQLite3::SQLite3)
+  target_link_libraries(web_service PRIVATE SQLite3::SQLite3)
+endif()
+
+install(TARGETS web_service RUNTIME DESTINATION bin)
