@@ -94,7 +94,7 @@ class OSSCheckerGUI(tb.Window):
 
         self.table = ttk.Treeview(
             table_container,
-            columns=("name", "version", "license"),
+            columns=("name", "version", "license", "status", "explanation"),
             show="headings",
             height=15
         )
@@ -102,10 +102,15 @@ class OSSCheckerGUI(tb.Window):
         self.table.heading("name", text="Bibliothek")
         self.table.heading("version", text="Version")
         self.table.heading("license", text="Lizenz")
+        self.table.heading("status", text="Status")
+        self.table.heading("explanation", text="Begründung")
 
-        self.table.column("name", width=320, anchor="center")
+        self.table.column("name", width=200, anchor="center")
         self.table.column("version", width=150, anchor="center")
         self.table.column("license", width=200, anchor="center")
+        self.table.column("status", width=100, anchor="center")
+        self.table.column("explanation", width=200, anchor="center")
+
 
         self.table.pack(fill="both", expand=True)
 
