@@ -32,7 +32,7 @@ class OSSCheckerGUI(tb.Window):
         title = ttk.Label(self, text="OSS Check mit CMake", font=FONT_TITLE)
         title.pack(pady=(20, 5))
 
-        
+
         subtitle = ttk.Label(self, text="Bibliotheks- und Versionsanalyse", font=FONT_SUBTITLE)
         subtitle.pack(pady=(0, 20))
 
@@ -106,11 +106,10 @@ class OSSCheckerGUI(tb.Window):
         self.table.heading("explanation", text="Begründung")
 
         self.table.column("name", width=200, anchor="center")
-        self.table.column("version", width=150, anchor="center")
+        self.table.column("version", width=120, anchor="center")
         self.table.column("license", width=200, anchor="center")
-        self.table.column("status", width=100, anchor="center")
-        self.table.column("explanation", width=200, anchor="center")
-
+        self.table.column("status", width=140, anchor="center")
+        self.table.column("explanation", width=380, anchor="center")
 
         self.table.pack(fill="both", expand=True)
 
@@ -118,7 +117,7 @@ class OSSCheckerGUI(tb.Window):
     def select_cmake_file(self):
         path = filedialog.askopenfilename(
             title="CMakeLists.txt auswählen",
-            filetypes=[("CMakeLists.txt", ".txt")]
+            filetypes=[("CMakeLists.txt", "CMakeLists.txt")]  
         )
 
         if path:
@@ -126,7 +125,7 @@ class OSSCheckerGUI(tb.Window):
             self.status.config(text=f"Datei ausgewählt: {path}")
             self.analyse_button.config(state="normal")
             self.export_button.config(state="disabled")
-     
+
      #Analysis
     def run_analysis(self):
         if not self.selected_file:
@@ -138,23 +137,58 @@ class OSSCheckerGUI(tb.Window):
             return
 
         self.libs = libs
-        
+
         # Clear table
         for item in self.table.get_children():
             self.table.delete(item)
 
         # Insert results
         for lib in libs:
+            licenses = lib.get("licenses", [])  # supports dual/multi licenses
+            license_text = ", ".join(licenses) if licenses else (lib.get("license") or "Unbekannt")  # ⭐
+
+            # Evaluate all license options and derive final status + explanation
+            status = "Unknown"
+            explanation = "No license information available"
+
+            if licenses:
+                if any(("MIT" in l.upper()) or ("APACHE" in l.upper()) or ("BSD" in l.upper()) for l in licenses):
+                    status = "Compatible"
+                    explanation = "At least one permissive license option is available"
+                elif any(("GPL" in l.upper()) or ("AGPL" in l.upper()) for l in licenses):
+                    status = "Not compatible"
+                    explanation = "Only strong copyleft license options detected (GPL/AGPL)"
+                else:
+                    status = "Review required"
+                    explanation = "License exists but requires manual review"
+            else:
+                single = (lib.get("license") or "").upper()
+                if "MIT" in single or "APACHE" in single or "BSD" in single:
+                    status = "Compatible"
+                    explanation = "Permissive license detected"
+                elif "GPL" in single or "AGPL" in single:
+                    status = "Not compatible"
+                    explanation = "Strong copyleft license detected"
+                elif single:
+                    status = "Review required"
+                    explanation = "License detected but not categorized"
+
             self.table.insert(
                 "",
                 "end",
-                values=(lib.get("name"), lib.get("version"), lib.get("license") or "Unbekannt")
+                values=(
+                    lib.get("name"),
+                    lib.get("version"),
+                    license_text,   # now shows multiple licenses
+                    status,         #  fills Status column
+                    explanation     #  fills Begründung column
+                )
             )
 
         self.status.config(text=f"Analyse abgeschlossen – {len(libs)} Bibliotheken gefunden")
         self.export_button.config(state="normal")
 
-        
+
     # Export
     def export_data(self):
         if not self.libs:
@@ -176,7 +210,9 @@ class OSSCheckerGUI(tb.Window):
             c = canvas.Canvas(save_path, pagesize=A4)
             y = A4[1] - 40
             for lib in self.libs:
-                c.drawString(40, y, f"{lib['name']} | {lib['version']} | {lib.get('license','Unbekannt')}")
+                licenses = lib.get("licenses", [])  # include multi licenses in PDF
+                license_text = ", ".join(licenses) if licenses else (lib.get("license") or "Unbekannt")  
+                c.drawString(40, y, f"{lib['name']} | {lib['version']} | {license_text}")  
                 y -= 15
             c.save()
 

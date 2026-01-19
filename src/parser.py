@@ -40,10 +40,18 @@ def parse_Libs(path: Path):
 
             license_value = get_license_for_library(name)
 
+            
+            if isinstance(license_value, str) and license_value.strip():
+                licenses = re.split(r"\s*(?:OR|/|\|)\s*", license_value.strip())
+                licenses = [l.strip() for l in licenses if l.strip()]
+            else:
+                licenses = []
+
             found_libs.append({
                 "name": name,
                 "version": version,
-                "license": license_value
+                "license": license_value,   
+                "licenses": licenses       
             })
 
     return found_libs
