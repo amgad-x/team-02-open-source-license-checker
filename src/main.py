@@ -179,6 +179,20 @@ class OSSCheckerGUI(tb.Window):
         if not libs:
             messagebox.showerror("Analysefehler", "Analyse fehlgeschlagen")
             return
+        
+        # 🔴 Prüfen, ob mindestens eine Lizenz fehlt
+        libs_without_license = [
+            lib for lib in libs
+            if not lib.get("licenses") and not lib.get("license")
+        ]
+
+        if libs_without_license:
+            messagebox.showwarning(
+                "Lizenzinformationen unvollständig",
+                "Es konnten nicht alle Lizenzen abgerufen werden.\n"
+                "Bitte prüfen Sie Ihre Internetverbindung oder die Verfügbarkeit der Bibliotheken."
+            )
+
 
         self.libs = libs
 
