@@ -10,11 +10,98 @@ from parser import parse_Libs
 from storage import save_project_license, load_project_license
 
 
+# ------------------------------------------------------------
+# Load library license category mapping
+# ------------------------------------------------------------
+LICENSE_CATEGORY_MAP = {}
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+mapping_path = BASE_DIR / "data" / "liblicenses.json"
+
+# Load mapping file if it exists
+if mapping_path.exists():
+    with open(mapping_path, "r", encoding="utf-8") as f:
+        LICENSE_CATEGORY_MAP = json.load(f)
+
+
+def evaluate_compatibility(project_license: str, lib_licenses: list[str]) -> tuple[str, str]:
+    """
+    Very simple compatibility rules (sprint-friendly):
+    - Permissive project: permissive libs are OK
+    - Weak copyleft: OK with restrictions
+    - Strong copyleft: not compatible
+    - Copyleft projects are handled more generously (simplified)
+    - If multiple licenses exist, the best result is used
+    """
+    proj = (project_license or "").upper()
+
+    # No license data available
+    if not lib_licenses:
+        return "❓", "Keine Lizenzinformationen verfügbar"
+
+    def categorize(lic: str) -> str:
+        # Assign license to a coarse category
+        if not lic:
+            return "unknown"
+
+        raw = lic.strip()
+
+        # Direct mapping lookup
+        if raw in LICENSE_CATEGORY_MAP:
+            return LICENSE_CATEGORY_MAP[raw]
+
+        # Case-insensitive mapping lookup
+        for k, v in LICENSE_CATEGORY_MAP.items():
+            if k.lower() == raw.lower():
+                return v
+
+        # Fallback heuristics
+        lic_up = raw.upper()
+
+        if "AGPL" in lic_up:
+            return "strong_copyleft"
+        if "GPL" in lic_up and "LGPL" not in lic_up:
+            return "strong_copyleft"
+        if "LGPL" in lic_up or "MPL" in lic_up:
+            return "weak_copyleft"
+        if any(x in lic_up for x in ["MIT", "APACHE", "BSD", "ISC", "ZLIB"]):
+            return "permissive"
+
+        return "unknown"
+
+    proj_type = categorize(proj)
+    results = []
+
+    for lic in lib_licenses:
+        t = categorize(lic)
+
+        # Rules for permissive projects
+        if proj_type == "permissive":
+            if t == "permissive":
+                results.append(("✅", "Kompatibel"))
+            elif t == "weak_copyleft":
+                results.append(("⚠️", "Kompatibel mit Einschränkungen"))
+            elif t == "strong_copyleft":
+                results.append(("❌", "Nicht kompatibel"))
+            else:
+                results.append(("⚠️", "Unklare Kompatibilität – manuelle Prüfung nötig"))
+        else:
+            # Simplified rules for copyleft projects
+            if t == "unknown":
+                results.append(("⚠️", "Unklare Kompatibilität – manuelle Prüfung nötig"))
+            else:
+                results.append(("✅", "Kompatibel"))
+
+    # Select best result
+    order = {"✅": 3, "⚠️": 2, "❌": 1, "❓": 0}
+    return max(results, key=lambda x: order[x[0]])
+
+
 class OSSCheckerGUI(tb.Window):
     def __init__(self):
         super().__init__(themename="superhero")
 
-        # --- Grundlayout ---
+        # --- basic window setup ---
         self.title("OSS Check mit CMake")
         self.geometry("980x620")
         self.resizable(False, False)
@@ -27,14 +114,11 @@ class OSSCheckerGUI(tb.Window):
         FONT_SUBTITLE = ("Segoe UI", 12)
         FONT_NORMAL = ("Segoe UI", 11)
 
-        # --- Titel ---
-        title = ttk.Label(self, text="OSS Check mit CMake", font=FONT_TITLE)
-        title.pack(pady=(20, 5))
+        # --- header ---
+        ttk.Label(self, text="OSS Check mit CMake", font=FONT_TITLE).pack(pady=(20, 5))
+        ttk.Label(self, text="Bibliotheks- und Versionsanalyse", font=FONT_SUBTITLE).pack(pady=(0, 20))
 
-        subtitle = ttk.Label(self, text="Bibliotheks- und Versionsanalyse", font=FONT_SUBTITLE)
-        subtitle.pack(pady=(0, 20))
-
-        # --- Projektlizenz Auswahl ---
+        # --- project license selection ---
         license_frame = ttk.Frame(self, padding=10)
         license_frame.pack(pady=(0, 10))
 
@@ -44,32 +128,30 @@ class OSSCheckerGUI(tb.Window):
             font=("Segoe UI", 11, "bold")
         ).pack(side="left", padx=(0, 10))
 
-        # Unterstützte Lizenzen laden
+        # Load supported licenses
         licenses_path = Path(__file__).parent.parent / "data" / "licenses.json"
         if licenses_path.exists():
             with open(licenses_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                supported_licenses = data.get("licenses", [])
+                supported_licenses = json.load(f).get("licenses", [])
         else:
             supported_licenses = ["MIT", "Apache-2.0", "GPL-3.0"]
 
         self.project_license = tk.StringVar()
 
-        # Vorher gespeicherte Lizenz laden
-        loaded_license = load_project_license()
-        if loaded_license:
-            self.project_license.set(loaded_license)
+        # Restore saved project license
+        saved_license = load_project_license()
+        if saved_license:
+            self.project_license.set(saved_license)
 
-        license_combo = ttk.Combobox(
+        ttk.Combobox(
             license_frame,
             textvariable=self.project_license,
             values=supported_licenses,
             state="readonly",
             width=30
-        )
-        license_combo.pack(side="left")
+        ).pack(side="left")
 
-        # Button zum Speichern
+        # Save project license
         def save_license():
             selected = self.project_license.get()
             if selected:
@@ -84,55 +166,53 @@ class OSSCheckerGUI(tb.Window):
             command=save_license
         ).pack(side="left", padx=(10, 0))
 
-        # --- Buttons Panel ---
+        # --- action buttons ---
         button_panel = ttk.Frame(self, padding=15)
         button_panel.pack()
-
-        button_style = {"width": 20, "padding": 8}
 
         ttk.Button(
             button_panel,
             text="📁 Datei auswählen",
             bootstyle="secondary",
-            command=self.select_cmake_file,
-            **button_style
+            width=20,
+            command=self.select_cmake_file
         ).pack(side="left", padx=10)
 
         self.analyse_button = ttk.Button(
             button_panel,
             text="🟢 Analyse starten",
             bootstyle="success",
+            width=20,
             command=self.run_analysis,
-            **button_style
+            state="disabled"
         )
         self.analyse_button.pack(side="left", padx=10)
-        self.analyse_button.config(state="disabled")
 
         self.export_button = ttk.Button(
             button_panel,
             text="💾 Export",
             bootstyle="info",
+            width=20,
             command=self.export_data,
-            **button_style
+            state="disabled"
         )
         self.export_button.pack(side="left", padx=10)
-        self.export_button.config(state="disabled")
 
         ttk.Button(
             button_panel,
             text="❌ Beenden",
             bootstyle="danger-outline",
-            command=self.destroy,
-            **button_style
+            width=20,
+            command=self.destroy
         ).pack(side="left", padx=10)
 
-        # --- Statusanzeige ---
+        # --- status bar ---
         status_frame = ttk.Frame(self, padding=10, bootstyle="secondary")
         status_frame.pack(fill="x", padx=20, pady=10)
         self.status = ttk.Label(status_frame, text="Status: Bereit", font=FONT_NORMAL)
         self.status.pack()
 
-        # --- Tabelle ---
+        # --- result table ---
         table_container = ttk.Frame(self)
         table_container.pack(fill="both", expand=True, padx=20, pady=10)
 
@@ -157,11 +237,11 @@ class OSSCheckerGUI(tb.Window):
 
         self.table.pack(fill="both", expand=True)
 
-    # --- Datei auswählen ---
     def select_cmake_file(self):
+        # Open file dialog to select CMakeLists.txt
         path = filedialog.askopenfilename(
             title="CMakeLists.txt auswählen",
-            filetypes=[("CMakeLists.txt",".txt")]
+            filetypes=[("CMakeLists.txt", ".txt")]
         )
 
         if path:
@@ -170,8 +250,8 @@ class OSSCheckerGUI(tb.Window):
             self.analyse_button.config(state="normal")
             self.export_button.config(state="disabled")
 
-    # --- Analyse starten ---
     def run_analysis(self):
+        # Parse dependencies and evaluate licenses
         if not self.selected_file:
             return
 
@@ -179,56 +259,29 @@ class OSSCheckerGUI(tb.Window):
         if not libs:
             messagebox.showerror("Analysefehler", "Analyse fehlgeschlagen")
             return
-        
-        # 🔴 Prüfen, ob mindestens eine Lizenz fehlt
-        libs_without_license = [
-            lib for lib in libs
-            if not lib.get("licenses") and not lib.get("license")
-        ]
 
-        if libs_without_license:
+        # Check for missing license information
+        if any(not lib.get("licenses") and not lib.get("license") for lib in libs):
             messagebox.showwarning(
                 "Lizenzinformationen unvollständig",
-                "Es konnten nicht alle Lizenzen abgerufen werden.\n"
-                "Bitte prüfen Sie Ihre Internetverbindung oder die Verfügbarkeit der Bibliotheken."
+                "Es konnten nicht alle Lizenzen abgerufen werden."
             )
 
-
         self.libs = libs
+        self.table.delete(*self.table.get_children())
 
-        # Tabelle leeren
-        for item in self.table.get_children():
-            self.table.delete(item)
+        project_license = self.project_license.get()
+        if not project_license:
+            messagebox.showwarning(
+                "Projektlizenz fehlt",
+                "Bitte zuerst eine Projektlizenz auswählen und speichern."
+            )
+            return
 
-        # Ergebnisse einfügen
         for lib in libs:
-            licenses = lib.get("licenses", [])
-            license_text = ", ".join(licenses) if licenses else (lib.get("license") or "Unbekannt")
-
-            status = "Unknown"
-            explanation = "No license information available"
-
-            if licenses:
-                if any(("MIT" in l.upper()) or ("APACHE" in l.upper()) or ("BSD" in l.upper()) for l in licenses):
-                    status = "Compatible"
-                    explanation = "At least one permissive license option is available"
-                elif any(("GPL" in l.upper()) or ("AGPL" in l.upper()) for l in licenses):
-                    status = "Not compatible"
-                    explanation = "Only strong copyleft license options detected (GPL/AGPL)"
-                else:
-                    status = "Review required"
-                    explanation = "License exists but requires manual review"
-            else:
-                single = (lib.get("license") or "").upper()
-                if "MIT" in single or "APACHE" in single or "BSD" in single:
-                    status = "Compatible"
-                    explanation = "Permissive license detected"
-                elif "GPL" in single or "AGPL" in single:
-                    status = "Not compatible"
-                    explanation = "Strong copyleft license detected"
-                elif single:
-                    status = "Review required"
-                    explanation = "License detected but not categorized"
+            licenses = lib.get("licenses") or [lib.get("license")] if lib.get("license") else []
+            license_text = ", ".join(licenses) if licenses else "Unbekannt"
+            status, explanation = evaluate_compatibility(project_license, licenses)
 
             self.table.insert("", "end", values=(
                 lib.get("name"),
@@ -241,8 +294,8 @@ class OSSCheckerGUI(tb.Window):
         self.status.config(text=f"Analyse abgeschlossen – {len(libs)} Bibliotheken gefunden")
         self.export_button.config(state="normal")
 
-    # --- Export ---
     def export_data(self):
+        # Export results as JSON or PDF
         if not self.libs:
             return
 
@@ -263,7 +316,7 @@ class OSSCheckerGUI(tb.Window):
             y = A4[1] - 40
             for lib in self.libs:
                 licenses = lib.get("licenses", [])
-                license_text = ", ".join(licenses) if licenses else (lib.get("license") or "Unbekannt")
+                license_text = ", ".join(licenses) if licenses else "Unbekannt"
                 c.drawString(40, y, f"{lib['name']} | {lib['version']} | {license_text}")
                 y -= 15
             c.save()
