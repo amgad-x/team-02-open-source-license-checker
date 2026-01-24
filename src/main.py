@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import ttkbootstrap as tb
+import threading
 from pathlib import Path
 import json
 from reportlab.lib.pagesizes import A4
@@ -209,8 +210,32 @@ class OSSCheckerGUI(tb.Window):
         # --- status bar ---
         status_frame = ttk.Frame(self, padding=10, bootstyle="secondary")
         status_frame.pack(fill="x", padx=20, pady=10)
-        self.status = ttk.Label(status_frame, text="Status: Bereit", font=FONT_NORMAL)
-        self.status.pack()
+
+        status_center = ttk.Frame(status_frame)
+        status_center.pack(anchor="center")
+
+
+        # statustext
+        self.status = ttk.Label(
+            status_center,
+            text="Status: Bereit",
+            font=FONT_NORMAL,
+        )
+        self.status.pack(side="left")
+
+        # spinner (Canvas)
+        self.spinner_canvas = tk.Canvas(
+            status_center,
+            width=24,
+            height=24,
+            highlightthickness=0
+        )
+        self.spinner_canvas.pack(side="left", padx=(10, 0))
+        self.spinner_canvas.pack_forget()
+
+        # spinnerstate
+        self._spinner_angle = 0
+        self._spinner_job = None
 
         # --- result table ---
         table_container = ttk.Frame(self)
@@ -233,7 +258,7 @@ class OSSCheckerGUI(tb.Window):
         self.table.column("version", width=120, anchor="center")
         self.table.column("license", width=200, anchor="center")
         self.table.column("status", width=140, anchor="center")
-        self.table.column("explanation", width=380, anchor="center")
+        self.table.column("explanation", width=250, anchor="center")
 
         self.table.pack(fill="both", expand=True)
 
@@ -250,12 +275,89 @@ class OSSCheckerGUI(tb.Window):
             self.analyse_button.config(state="normal")
             self.export_button.config(state="disabled")
 
+            # table reset
+            self.libs = []
+            self.table.delete(*self.table.get_children())
+            self.status.config(text=f"Datei ausgewählt: {path} (bereit zur Analyse)")
+            self.export_button.config(state="disabled")
+
+            self._stop_spinner()
+
+    def _start_spinner(self):
+        self.spinner_canvas.pack(side="left", padx=(10, 0))
+        self._spinner_angle = 0
+        self._animate_spinner()
+
+    def _animate_spinner(self):
+        self.spinner_canvas.delete("all")
+
+        
+        self.spinner_canvas.create_arc(
+            2, 2, 22, 22,
+            start=self._spinner_angle,
+            extent=270,
+            style="arc",
+            width=3
+        )
+
+        self._spinner_angle = (self._spinner_angle + 10) % 360
+        self._spinner_job = self.after(40, self._animate_spinner)
+
+    def _stop_spinner(self):
+        if self._spinner_job:
+            self.after_cancel(self._spinner_job)
+            self._spinner_job = None
+        self.spinner_canvas.delete("all")
+        self.spinner_canvas.pack_forget()
+        
+
     def run_analysis(self):
         # Parse dependencies and evaluate licenses
         if not self.selected_file:
             return
 
-        libs = parse_Libs(self.selected_file)
+        project_license = self.project_license.get()
+        if not project_license:
+            messagebox.showwarning(
+                "Projektlizenz fehlt",
+                "Bitte zuerst eine Projektlizenz auswählen und speichern."
+            )
+            return
+
+
+        self.export_button.config(state="disabled")
+        self.analyse_button.config(state="disabled")
+        self.table.delete(*self.table.get_children())
+
+        self.status.config(text="Analyse läuft…")
+        self._start_spinner()
+        self.update_idletasks()
+
+        threading.Thread(
+            target=self._run_analysis_worker,
+            args=(self.selected_file, project_license),
+            daemon=True
+        ).start()
+
+    def _run_analysis_worker(self, selected_file: Path, project_license: str):
+        try:
+            libs = parse_Libs(selected_file)
+            err = None
+        except Exception as e:
+            libs = []
+            err = str(e)
+
+        self.after(0, self._finish_analysis, libs, project_license, err)
+
+    def _finish_analysis(self, libs, project_license: str, err: str | None):
+        self._stop_spinner()
+        self.analyse_button.config(state="normal")
+
+        if err:
+            messagebox.showerror("Analysefehler", f"Fehler während Analyse:\n{err}")
+            self.status.config(text="Analyse fehlgeschlagen")
+            return
+
         if not libs:
             messagebox.showerror("Analysefehler", "Analyse fehlgeschlagen")
             return
@@ -268,15 +370,6 @@ class OSSCheckerGUI(tb.Window):
             )
 
         self.libs = libs
-        self.table.delete(*self.table.get_children())
-
-        project_license = self.project_license.get()
-        if not project_license:
-            messagebox.showwarning(
-                "Projektlizenz fehlt",
-                "Bitte zuerst eine Projektlizenz auswählen und speichern."
-            )
-            return
 
         for lib in libs:
             licenses = lib.get("licenses") or [lib.get("license")] if lib.get("license") else []
