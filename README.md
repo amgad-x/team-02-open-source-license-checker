@@ -18,8 +18,8 @@ Der aktuelle Funktionsumfang umfasst:
 - Auslesen von Bibliotheksnamen und Versionsangaben
 - Automatische Ermittlung und Anzeige der Lizenzinformationen
 - Anzeige der Ergebnisse in einer übersichtlichen Tabelle (GUI)
-
-Zukünftig sollen Lizenzinformationen und weitere Analysefunktionen ergänzt werden.
+- Lizenzkompatibilität zwischen Projekt- und Bibliothekslizenz prüfen
+- Export der Tabelle als PDF
 
 ---
 
@@ -86,11 +86,6 @@ pip install -r requirements.txt
 ---
 
 ## Geplante Erweiterungen
-
-- Lizenzinformationen direkt über Libraries.io-API abrufen
-- Ergebnisse als JSON speichern
-- Erweiterte Fehlerbehandlung bei API-Ausfällen
-- Exportfunktionen (CSV/PDF) 
 
 ---
 
